@@ -1,0 +1,60 @@
+services:
+  proxy:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    configs:
+      - source: nginx_conf
+        target: /etc/nginx/nginx.conf
+    networks:
+      - app-net
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+
+  web:
+    image: python:3.12-alpine
+    working_dir: /app
+    command: ["python3", "app.py"]
+    environment:
+      APP_VERSION: "1.0"
+      STUDENT_NAME: "Oleg Maslakov"
+      STUDENT_GROUP: "6.F2.25-ps-c2"
+      NODE_NAME: "{{.Node.Hostname}}"
+      REDIS_HOST: "redis"
+      REDIS_PORT: "6379"
+      PORT: "8080"
+    configs:
+      - source: app_py
+        target: /app/app.py
+    networks:
+      - app-net
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+
+  redis:
+    image: redis:alpine
+    volumes:
+      - redis_data:/data
+    networks:
+      - app-net
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+
+configs:
+  nginx_conf:
+    file: ./nginx.conf
+  app_py:
+    file: ./app.py
+
+volumes:
+  redis_data:
+
+networks:
+  app-net:
+    driver: overlay
